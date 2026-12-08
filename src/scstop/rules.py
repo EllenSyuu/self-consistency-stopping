@@ -254,6 +254,10 @@ class MartingaleMajorityCertificate:
         return 2.0 * np.exp(_log_beta_upper_half(self.a + hits, self.b + misses + 1) - base)
 
     def run(self, stream: np.ndarray) -> Decision:
+        return self.trace(stream)[0]
+
+    def trace(self, stream: np.ndarray) -> tuple[Decision, float, float]:
+        """`run`, plus the two log e-process values (runner-up, others) when it returned."""
         t = _Tally()
         s = f = o = 0
         log_run = log_oth = 0.0
@@ -282,7 +286,7 @@ class MartingaleMajorityCertificate:
                     o += 1
             t.add(x)
             if log_run >= threshold and log_oth >= threshold:
-                return Decision(t.leader(), i + 1, "stopped")
+                return Decision(t.leader(), i + 1, "stopped"), log_run, log_oth
         if len(stream) < self.budget:
-            return Decision(t.leader(), cap, "need_more")
-        return Decision(t.leader(), cap, "abstained")
+            return Decision(t.leader(), cap, "need_more"), log_run, log_oth
+        return Decision(t.leader(), cap, "abstained"), log_run, log_oth
